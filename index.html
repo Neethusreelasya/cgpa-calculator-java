@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student CGPA Calculator</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f4f6f8;
+    margin: 0;
+    padding: 20px;
+    color: #222;
+  }
+  .container {
+    max-width: 600px;
+    margin: 0 auto;
+    background: #fff;
+    padding: 28px 32px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  }
+  h1 {
+    font-size: 22px;
+    text-align: center;
+    margin-bottom: 6px;
+  }
+  p.subtitle {
+    text-align: center;
+    color: #666;
+    margin-top: 0;
+    margin-bottom: 24px;
+    font-size: 14px;
+  }
+  label {
+    display: block;
+    font-weight: 600;
+    margin: 14px 0 6px;
+    font-size: 14px;
+  }
+  input[type="number"] {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  button {
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+    margin-top: 16px;
+  }
+  button:hover { background: #1d4ed8; }
+  button.secondary {
+    background: #6b7280;
+  }
+  button.secondary:hover { background: #4b5563; }
+  .semester-block {
+    border: 1px solid #e2e2e2;
+    border-radius: 8px;
+    padding: 16px;
+    margin-top: 18px;
+    background: #fafafa;
+  }
+  .semester-title {
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: #2563eb;
+  }
+  .subject-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    margin-bottom: 10px;
+  }
+  .subject-row div { flex: 1; }
+  .subject-row label { margin: 0 0 4px; font-size: 12px; color: #555; }
+  .grade-tag {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    display: inline-block;
+    margin-top: 4px;
+  }
+  .grade-S { background:#dcfce7; color:#166534; }
+  .grade-A { background:#dbeafe; color:#1e40af; }
+  .grade-B { background:#e0e7ff; color:#3730a3; }
+  .grade-C { background:#fef9c3; color:#854d0e; }
+  .grade-D { background:#fee2e2; color:#991b1b; }
+  .grade-E { background:#fde68a; color:#78350f; }
+  .grade-F { background:#fecaca; color:#7f1d1d; }
+  .result-box {
+    margin-top: 20px;
+    padding: 16px;
+    border-radius: 8px;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+  }
+  .result-box.fail {
+    background: #fef2f2;
+    border-color: #fecaca;
+  }
+  .result-line {
+    font-size: 14px;
+    margin: 4px 0;
+  }
+  .result-line.cgpa {
+    font-size: 18px;
+    font-weight: 700;
+    margin-top: 8px;
+  }
+  #setup { display: block; }
+  #semestersArea { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Student CGPA Calculator</h1>
+  <p class="subtitle">Marks-based SGPA/CGPA — same logic as the Java console version</p>
+
+  <div id="setup">
+    <label for="semCount">Enter the number of semesters</label>
+    <input type="number" id="semCount" min="1" placeholder="e.g. 2">
+    <button onclick="setupSemesters()">Continue</button>
+  </div>
+
+  <div id="semestersArea"></div>
+
+  <div id="output"></div>
+</div>
+
+<script>
+let semesterData = []; // { subjectCount, subjects: [{marks, credits}] }
+
+function setupSemesters() {
+  const semCount = parseInt(document.getElementById('semCount').value);
+  if (!semCount || semCount < 1) {
+    alert('Please enter a valid number of semesters.');
+    return;
+  }
+  document.getElementById('setup').style.display = 'none';
+  const area = document.getElementById('semestersArea');
+  area.style.display = 'block';
+  area.innerHTML = '';
+  semesterData = [];
+
+  for (let i = 1; i <= semCount; i++) {
+    const block = document.createElement('div');
+    block.className = 'semester-block';
+    block.id = `semSetup${i}`;
+    block.innerHTML = `
+      <div class="semester-title">Semester ${i}</div>
+      <label>Enter number of subjects in sem${i}</label>
+      <input type="number" min="1" id="subCount${i}" placeholder="e.g. 5">
+      <button onclick="setupSubjects(${i})">Add Subjects</button>
+      <div id="subjectsContainer${i}"></div>
+    `;
+    area.appendChild(block);
+  }
+
+  const finalBtn = document.createElement('button');
+  finalBtn.textContent = 'Calculate CGPA';
+  finalBtn.onclick = calculateCGPA;
+  area.appendChild(document.createElement('br'));
+  area.appendChild(finalBtn);
+}
+
+function setupSubjects(semIndex) {
+  const subCount = parseInt(document.getElementById(`subCount${semIndex}`).value);
+  if (!subCount || subCount < 1) {
+    alert('Please enter a valid number of subjects.');
+    return;
+  }
+  const container = document.getElementById(`subjectsContainer${semIndex}`);
+  container.innerHTML = '';
+
+  for (let j = 1; j <= subCount; j++) {
+    const row = document.createElement('div');
+    row.className = 'subject-row';
+    row.innerHTML = `
+      <div>
+        <label>Subject ${j} marks</label>
+        <input type="number" min="0" max="100" id="marks_${semIndex}_${j}">
+      </div>
+      <div>
+        <label>Credits for subject ${j}</label>
+        <input type="number" min="0" step="0.5" id="credits_${semIndex}_${j}">
+      </div>
+    `;
+    container.appendChild(row);
+  }
+}
+
+function gradeInfo(marks) {
+  if (marks >= 90 && marks <= 100) return { points: 10, label: 'S', cls: 'grade-S' };
+  if (marks >= 80 && marks <= 89)  return { points: 9,  label: 'A', cls: 'grade-A' };
+  if (marks >= 70 && marks <= 79)  return { points: 8,  label: 'B', cls: 'grade-B' };
+  if (marks >= 60 && marks <= 69)  return { points: 7,  label: 'C', cls: 'grade-C' };
+  if (marks >= 50 && marks <= 59)  return { points: 6,  label: 'D', cls: 'grade-D' };
+  if (marks >= 40 && marks <= 49)  return { points: 5,  label: 'E', cls: 'grade-E' };
+  return { points: 0, label: 'F', cls: 'grade-F' };
+}
+
+function calculateCGPA() {
+  const semCount = parseInt(document.getElementById('semCount').value);
+  let cgpa = 0, tcredits = 0;
+  let resultsHtml = '';
+
+  for (let i = 1; i <= semCount; i++) {
+    const subCount = parseInt(document.getElementById(`subCount${i}`).value);
+    let sgpa = 0, totalcredits = 0, gradepoints = 0, semesterFailed = false;
+    let semesterDetail = `<div class="semester-title">Semester ${i}</div>`;
+
+    for (let j = 1; j <= subCount; j++) {
+      const marksInput = document.getElementById(`marks_${i}_${j}`);
+      const creditsInput = document.getElementById(`credits_${i}_${j}`);
+      if (!marksInput || !creditsInput || marksInput.value === '' || creditsInput.value === '') {
+        alert(`Please fill in marks and credits for all subjects in Semester ${i}.`);
+        return;
+      }
+      const marks = parseFloat(marksInput.value);
+      const credits = parseFloat(creditsInput.value);
+      const g = gradeInfo(marks);
+      gradepoints = g.points;
+
+      semesterDetail += `<div class="result-line">Subject ${j}: marks ${marks}
+        <span class="grade-tag ${g.cls}">Grade ${g.label}</span></div>`;
+
+      if (gradepoints === 0) {
+        semesterFailed = true;
+        break; // same as the Java break on fail
+      }
+
+      sgpa += credits * gradepoints;
+      totalcredits += credits;
+    }
+
+    if (semesterFailed) {
+      semesterDetail += `<div class="result-line" style="color:#b91c1c; font-weight:700;">Semester ${i}: Fail!!</div>`;
+    } else {
+      const totalsgpa = sgpa / totalcredits;
+      semesterDetail += `<div class="result-line" style="font-weight:700;">SGPA of semester ${i} = ${totalsgpa.toFixed(2)}</div>`;
+      cgpa += totalcredits * totalsgpa;
+      tcredits += totalcredits;
+    }
+
+    resultsHtml += `<div class="semester-block">${semesterDetail}</div>`;
+  }
+
+  let finalHtml;
+  if (tcredits > 0) {
+    const tcgpa = cgpa / tcredits;
+    finalHtml = `<div class="result-box">
+      <div class="result-line cgpa">CGPA (based on passed semesters): ${tcgpa.toFixed(2)}</div>
+    </div>`;
+  } else {
+    finalHtml = `<div class="result-box fail">
+      <div class="result-line cgpa">No CGPA to display - no semester was completed successfully.</div>
+    </div>`;
+  }
+
+  document.getElementById('output').innerHTML = resultsHtml + finalHtml;
+  document.getElementById('output').scrollIntoView({ behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
